@@ -45,7 +45,8 @@ function add_remote_server_ip() {
 	if [[ ! -z "${VPN_REMOTE_IP}" ]]; then
 
 		# iterate through list of ip addresses and add each ip as a --remote option to ${openvpn_cli}
-		for vpn_remote_ip_item in "${vpn_remote_ip_array[@]}"; do
+		# note uses user defined vpn endpoint ip's only, not pia helper hosts (website/api)
+		for vpn_remote_ip_item in "${vpn_remote_server_ip_array[@]}"; do
 			openvpn_cli="${openvpn_cli} --remote ${vpn_remote_ip_item} ${VPN_REMOTE_PORT} ${VPN_REMOTE_PROTOCOL}"
 		done
 
@@ -157,6 +158,9 @@ function start_openvpn() {
 
 	# convert list of ip's back into an array (cannot export arrays in bash)
 	IFS=' ' read -ra vpn_remote_ip_array <<< "${VPN_REMOTE_IP_LIST}"
+
+	# convert list of user defined vpn endpoint ip's (excludes pia helper hosts) into an array
+	IFS=' ' read -ra vpn_remote_server_ip_array <<< "${VPN_REMOTE_SERVER_IP_LIST}"
 
 	# setup ip tables and routing for application
 	source /root/iptable.sh

@@ -119,6 +119,8 @@ function resolve_vpn_endpoints() {
 	local vpn_remote_item
 	local vpn_remote_item_dns_answer
 	local vpn_remote_ip_array
+	local vpn_remote_server_ip_array
+	local vpn_remote_item_dns_answer_array
 	local vpn_remote_array
 
 	# split comma separated string into list from VPN_REMOTE_SERVER variable
@@ -128,6 +130,10 @@ function resolve_vpn_endpoints() {
 	# initialise indexed array used to store remote ip addresses for all remote endpoints
 	# note arrays are local to function unless -g flag is added
 	declare -a vpn_remote_ip_array
+
+	# initialise indexed array used to store remote ip addresses for user defined vpn
+	# endpoints only (excludes pia helper hosts), used for openvpn --remote options
+	declare -a vpn_remote_server_ip_array
 
 	# initalise associative array used to store names and ip for remote endpoints
 	# note arrays are local to function unless -g flag is added
@@ -172,13 +178,17 @@ function resolve_vpn_endpoints() {
 					# append remote server ip addresses to the string using comma separators
 					vpn_remote_ip_array+=(${vpn_remote_item_dns_answer})
 
-					# filter out pia website (used for wireguard token) and serverlist (used to generate list of endpoints
-					# with port forwarding enabled) as we do not need to rotate the ip for these and in fact rotating pia
-					# website breaks the ability to get the token
-					if [[ "${vpn_remote_item}" != "www.privateinternetaccess.com" && "${vpn_remote_item}" != "serverlist.piaservers.net" ]]; then
+					# filter out pia website and proxy (used for wireguard token) and serverlist (used to generate list of
+					# endpoints with port forwarding enabled) as these are not vpn endpoints, we do not need to rotate the ip
+					# for these and in fact rotating pia website breaks the ability to get the token
+					if [[ "${vpn_remote_item}" != "www.privateinternetaccess.com" && "${vpn_remote_item}" != "piaproxy.net" && "${vpn_remote_item}" != "serverlist.piaservers.net" ]]; then
 
-						# append endpoint name and ip addresses to associative array
-						vpn_remote_array+=( ["${vpn_remote_server}"]="${vpn_remote_ip_array[@]}" )
+						# append remote server ip addresses for user defined vpn endpoint
+						IFS=' ' read -ra vpn_remote_item_dns_answer_array <<< "${vpn_remote_item_dns_answer}"
+						vpn_remote_server_ip_array+=("${vpn_remote_item_dns_answer_array[@]}")
+
+						# append endpoint name and ip addresses (for this endpoint only) to associative array
+						vpn_remote_array+=( ["${vpn_remote_server}"]="${vpn_remote_item_dns_answer}" )
 
 						# dump associative array to file to be read back by tools.sh
 						declare -p vpn_remote_array > '/tmp/endpoints'
@@ -217,13 +227,18 @@ function resolve_vpn_endpoints() {
 
 			# append remote server ip addresses to the string using comma separators
 			vpn_remote_ip_array+=(${vpn_remote_server})
+			vpn_remote_server_ip_array+=("${vpn_remote_server}")
 
 		fi
 
 	done
 
 	# assign array to string (cannot export array in bash) and export for use with other scripts
+	# note VPN_REMOTE_IP_LIST includes pia helper hosts and is used for iptables allow rules
 	export VPN_REMOTE_IP_LIST="${vpn_remote_ip_array[*]}"
+
+	# user defined vpn endpoint ip addresses only, used for openvpn --remote options
+	export VPN_REMOTE_SERVER_IP_LIST="${vpn_remote_server_ip_array[*]}"
 }
 
 # wait for valid ip for vpn adapter - blocking
