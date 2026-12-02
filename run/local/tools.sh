@@ -690,17 +690,31 @@ function pia_port_forward_check() {
 		return 1
 	fi
 
-	# run grep to check that defined vpn remote is in the list of port forward enabled endpoints
-	# grep -w = exact match (whole word), grep -q = quiet mode (no output)
-	if echo "${jq_query_details}" | grep -qw "${VPN_REMOTE_SERVER}"; then
+	# compare on region prefix (part before first dot) as pia ovpn files use '<region>.privacy.network'
+	# whereas the pia api returns '<region>.pvt.site', see https://github.com/binhex/arch-int-vpn/issues/455
+	local vpn_remote_server_region="${VPN_REMOTE_SERVER%%.*}"
+	local jq_query_details_item
+	local jq_query_details_array
+	local matched_endpoint=""
 
-		echo "[info] PIA endpoint '${VPN_REMOTE_SERVER}' is in the list of endpoints that support port forwarding shown below:-"
+	IFS=' ' read -ra jq_query_details_array <<< "${jq_query_details}"
+
+	for jq_query_details_item in "${jq_query_details_array[@]}"; do
+		if [[ "${jq_query_details_item%%.*}" == "${vpn_remote_server_region}" ]]; then
+			matched_endpoint="${jq_query_details_item}"
+			break
+		fi
+	done
+
+	if [[ -n "${matched_endpoint}" ]]; then
+
+		echo "[info] PIA endpoint '${VPN_REMOTE_SERVER}' (region '${vpn_remote_server_region}') matched '${matched_endpoint}' in the list of endpoints that support port forwarding shown below:-"
 		pia_port_forward_list
 		return 0
 
 	else
 
-		echo "[info] PIA endpoint '${VPN_REMOTE_SERVER}' is NOT in the list of endpoints that support port forwarding shown below:-"
+		echo "[info] PIA endpoint '${VPN_REMOTE_SERVER}' (region '${vpn_remote_server_region}') is NOT in the list of endpoints that support port forwarding shown below:-"
 		pia_port_forward_list
 		return 1
 
