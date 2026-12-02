@@ -5,6 +5,8 @@ VPN layer (OpenVPN/WireGuard, PIA port forwarding, iptables kill switch, privoxy
 ## Changes vs upstream (binhex/arch-int-vpn @ d0b109e)
 
 - Dockerfile: `FROM ghcr.io/dazzxxx/arch-base:latest`; `image.source` label points at this fork.
+- README.md: fork notice added at the top (credits binhex, links his archive
+  announcement); replaces binhex's retirement warning.
 - Workflows: binhex's release/manual workflows removed; replaced by `build.yml`.
 - **Fix 1** (commit a00ab8c), `run/local/tools.sh` `resolve_vpn_endpoints()` and
   `run/root/openvpn.sh`: OpenVPN was given the IPs of PIA helper hosts

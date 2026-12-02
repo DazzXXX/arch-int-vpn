@@ -2,12 +2,18 @@
 
 <!-- markdownlint-disable MD033 -->
 
-> [!WARNING]
-> **This image is being retired.** The binhex VPN images are being archived and
-> the images will be removed from the registry three months later. Your existing
-> container keeps running, but it will not be updated again.
+> [!NOTE]
+> **This is a fork of [binhex/arch-int-vpn](https://github.com/binhex/arch-int-vpn),**
+> maintained separately after binhex archived his VPN images
+> ([announcement](https://github.com/binhex/documentation/blob/master/docker/various/ARCHIVE.md)). It is published as
+> `ghcr.io/dazzxxx/arch-int-vpn` (amd64 only).
+> It includes two PIA fixes: OpenVPN no longer tries PIA's website/API IPs as
+> VPN servers, and the port forward check accepts `.privacy.network` endpoint
+> names ([binhex/arch-int-vpn#455](https://github.com/binhex/arch-int-vpn/issues/455)).
+> See [CLAUDE.md](CLAUDE.md) for the changes from upstream and how to rebuild.
+> Please don't report problems with this fork to binhex.
 >
-> [Read the archiving announcement for what this means and how to migrate.](https://github.com/binhex/documentation/blob/master/docker/various/ARCHIVE.md)
+> Original work by binhex, licensed under GPL-3.0.
 
 [Privoxy](http://www.privoxy.org/)
 
